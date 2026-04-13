@@ -127,7 +127,7 @@ SELECT
     primaryTitle,
     originalTitle,
     titleType,
-    isAdult,
+    CASE WHEN isAdult = 1 THEN true ELSE false END,
     startYear,
     endYear,
     runtimeMinutes

@@ -165,7 +165,7 @@ SELECT
     tb.runtimeMinutes,
     tr.averageRating,
     tr.numVotes,
-    tb.isAdult,
+    CASE WHEN tb.isAdult = 1 THEN true ELSE false END,
     COALESCE(cs.cast_count, 0) AS cast_count,
     COALESCE(gs.genre_count, 0) AS genre_count
 FROM public.stg_title_basics tb

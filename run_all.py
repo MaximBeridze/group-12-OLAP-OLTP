@@ -10,6 +10,24 @@ AURORA_DB   = 'postgres'
 REGION      = 'eu-west-3'
 
 
+def load_env_file(path: str = '.env') -> None:
+    if not os.path.exists(path):
+        return
+
+    with open(path, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            if '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and value and key not in os.environ:
+                os.environ[key] = value
+
+
 def get_token(user, access_key, secret_key):
     session = boto3.Session(
         aws_access_key_id=access_key,
@@ -37,6 +55,7 @@ def run_sql_file_psql(user, password, file):
     env["PGUSER"] = user
     env["PGPASSWORD"] = password
     env["PGSSLMODE"] = "require"
+    env["PGCLIENTENCODING"] = "UTF8"
 
     cmd = [
         "psql",
@@ -54,13 +73,21 @@ def run_sql_file_psql(user, password, file):
     print(f"{file} completed successfully.")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("Usage: python run_all.py <user> <aws_key> <aws_secret>")
-        sys.exit(1)
+    load_env_file()
 
-    user = sys.argv[1]
-    access_key = sys.argv[2]
-    secret_key = sys.argv[3]
+    if len(sys.argv) == 4:
+        user = sys.argv[1]
+        access_key = sys.argv[2]
+        secret_key = sys.argv[3]
+    else:
+        user = os.environ.get('DB_USER')
+        access_key = os.environ.get('AWS_ACCESS_KEY_ID')
+        secret_key = os.environ.get('AWS_SECRET_ACCESS_KEY')
+
+    if not user or not access_key or not secret_key:
+        print("Usage: python run_all.py <user> <aws_key> <aws_secret>")
+        print("Or set DB_USER, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY in .env or the environment.")
+        sys.exit(1)
 
     token = get_token(user, access_key, secret_key)
 
